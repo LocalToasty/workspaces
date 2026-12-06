@@ -2,7 +2,7 @@
 name = "workspaces"
 description = "A tool for managing ephemeral data"
 authors = ["Marko van Treeck", "Fabian Wolf"]
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 readme = "README.md"
 license = "GPL-3.0-only"
