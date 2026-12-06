@@ -1,4 +1,5 @@
 use chrono::Utc;
+use chown::chown;
 use clap::Parser;
 use create::create;
 use db_schema::{NEWEST_DB_VERSION, UPDATE_DB};
@@ -16,6 +17,7 @@ use std::{
 };
 use users::{get_current_uid, get_current_username};
 
+mod chown;
 mod cli;
 mod config;
 mod create;
@@ -52,6 +54,8 @@ enum ExitCodes {
     DatabaseError,
     /// An unexpected internal error, i.e. a bug in workspaces
     InternalError,
+    /// The user a workspace was to be handed to does not exist
+    UnknownUser,
 }
 
 fn to_volume_string(root: &str, user: &str, name: &str) -> String {
@@ -297,6 +301,33 @@ fn run() -> Result<(), Box<dyn Error>> {
                 &user,
                 &src_workspace_name,
                 &dest_workspace_name,
+            )
+        }
+        cli::Command::Chown {
+            name,
+            new_user,
+            user,
+            filesystem_name,
+        } => {
+            // Warn for the user who is going to get the notifications from now on
+            warn_missing_email_for_user(&new_user, &config.smtp);
+
+            let filesystem_name = filesystem_or_default_or_exit(
+                &filesystem_name,
+                &config.filesystems,
+                &config.default_filesystem,
+            );
+            chown(
+                &mut conn,
+                &filesystem_name,
+                &config
+                    .filesystems
+                    .get(&filesystem_name)
+                    .expect("unknown filesystem"),
+                &user,
+                &name,
+                &new_user,
+                &config.smtp,
             )
         }
         cli::Command::Extend {

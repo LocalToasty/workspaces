@@ -227,6 +227,27 @@ $ sudo zfs set acltype=posixacl zpool/bulk
 New files created in a shared workspace inherit the access automatically,
 so you don't need to re-share after adding data.
 
+### Handing a Workspace Over to Another User
+
+An admin can make another user the owner of a workspace, for example when
+somebody leaves:
+
+```console
+# must be run as root
+$ sudo workspaces chown -f bulk -u alice testws bob
+```
+
+This moves the dataset from `<root>/alice/testws` to `<root>/bob/testws`, so
+**the path of the workspace changes**, and gives the files `alice` owned in it
+to `bob`. Its expiry date, its snapshots and the users it is shared with stay
+as they are. `alice` no longer has access, unless the workspace is shared with
+her afterwards. Both users are notified by email.
+
+The workspace must not be in use: ZFS has to unmount the dataset to move it,
+which fails while a process has files open in it or is running inside it. In
+that case, and if `bob` already has a workspace named `testws`, nothing is
+changed at all.
+
 ### Manually Running the Garbage Collector
 
 Usually, your administrator will have configured automatic cleanup through the

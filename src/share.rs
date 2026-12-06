@@ -57,20 +57,7 @@ pub fn share(
     let mp = mountpoint.to_string_lossy().to_string();
 
     if revoke {
-        // Remove access entries everywhere and default entries on directories
-        run_setfacl(&["-R", "-x", &format!("u:{}", other_user), &mp])?;
-        run_find_setfacl(&[
-            mp.as_str(),
-            "-type",
-            "d",
-            "-exec",
-            "setfacl",
-            "-d",
-            "-x",
-            &format!("u:{}", other_user),
-            "{}",
-            "+",
-        ])?;
+        remove_acl_entries(&mp, other_user)?;
         // Forget the share in the database
         transaction
             .execute(
@@ -142,6 +129,24 @@ pub fn share(
         .commit()
         .context("could not save the share in the database")?;
     Ok(())
+}
+
+/// Remove every ACL entry `user` has on the workspace mounted at `mountpoint`:
+/// the access entries everywhere, and the default entries on directories.
+pub fn remove_acl_entries(mountpoint: &str, user: &str) -> Result<(), Box<dyn Error>> {
+    run_setfacl(&["-R", "-x", &format!("u:{}", user), mountpoint])?;
+    run_find_setfacl(&[
+        mountpoint,
+        "-type",
+        "d",
+        "-exec",
+        "setfacl",
+        "-d",
+        "-x",
+        &format!("u:{}", user),
+        "{}",
+        "+",
+    ])
 }
 
 /// Fetch the shares for a workspace as a comma-separated string, e.g. `bob:ro, alice:rw`.

@@ -75,6 +75,30 @@ pub enum Command {
         #[arg(short, long = "filesystem")]
         filesystem_name: Option<String>,
     },
+    /// Hand a workspace over to another user (admins only)
+    ///
+    /// The workspace moves to the new owner's directory, so its path changes,
+    /// and the files of the previous owner in it are given to the new one.
+    /// This fails, changing nothing, while the workspace is in use: no process
+    /// may have files open in it or be running inside it.
+    #[clap(alias = "transfer")]
+    Chown {
+        /// Name of the workspace
+        #[arg(value_parser = parse_pathsafe)]
+        name: String,
+
+        /// User to hand the workspace over to
+        #[arg(value_parser = parse_pathsafe)]
+        new_user: String,
+
+        /// User the workspace belongs to at the moment
+        #[arg(short, long, default_value_t = get_current_username().unwrap().to_string_lossy().to_string(), value_parser = parse_pathsafe)]
+        user: String,
+
+        /// Filesystem of the workspace
+        #[arg(short, long = "filesystem", value_name = "FILESYSTEM")]
+        filesystem_name: Option<String>,
+    },
     /// List workspaces
     #[clap(alias = "ls")]
     List {

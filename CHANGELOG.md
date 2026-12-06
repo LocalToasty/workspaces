@@ -2,6 +2,15 @@
 
 All notable changes to Workspaces, newest first.
 
+## 0.9.0
+
+### Added
+
+* `workspaces chown` (admins only) hands a workspace over to another user:
+  the dataset moves to `<root>/<new user>/<name>`, the files of the previous
+  owner are given to the new one, and both are notified. It fails without
+  changing anything while the workspace is in use.
+
 ## 0.8.0
 
 ### Added

@@ -1,7 +1,7 @@
 use chrono::Utc;
 use std::{
     io,
-    process::{self, Command},
+    process::{self, Command, Stdio},
     str::FromStr,
 };
 
@@ -77,6 +77,39 @@ pub fn rename(src_volume: &str, dest_volume: &str) -> Result<()> {
     let status = Command::new("zfs")
         .args(["rename", src_volume, dest_volume])
         .status()?;
+    match status.success() {
+        true => Ok(()),
+        false => Err(Error::ZfsStatus(status)),
+    }
+}
+
+/// Renames a ZFS volume, creating the parent datasets of the new name should
+/// they not exist yet
+pub fn rename_with_parents(src_volume: &str, dest_volume: &str) -> Result<()> {
+    let status = Command::new("zfs")
+        .args(["rename", "-p", src_volume, dest_volume])
+        .status()?;
+    match status.success() {
+        true => Ok(()),
+        false => Err(Error::ZfsStatus(status)),
+    }
+}
+
+/// Whether a ZFS volume of this name exists
+pub fn exists(volume: &str) -> Result<bool> {
+    let status = Command::new("zfs")
+        .args(["list", "-H", "-o", "name", volume])
+        .stdout(Stdio::null())
+        // `zfs list` complains about a dataset which doesn't exist, which is
+        // the very thing we are asking
+        .stderr(Stdio::null())
+        .status()?;
+    Ok(status.success())
+}
+
+/// Mounts a ZFS volume
+pub fn mount(volume: &str) -> Result<()> {
+    let status = Command::new("zfs").args(["mount", volume]).status()?;
     match status.success() {
         true => Ok(()),
         false => Err(Error::ZfsStatus(status)),
